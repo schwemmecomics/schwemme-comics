@@ -6,7 +6,7 @@ on:
   push:
     branches: ["main"]
 
-# AUTOMATISIERUNG: Baut die Seite jeden Morgen um 06:00 Uhr deutscher Zeit (05:00 UTC)
+  # AUTOMATISIERUNG: Baut die Seite jeden Morgen um 06:00 Uhr deutscher Zeit (05:00 UTC)
   schedule:
     - cron: '0 5 * * *'
 
@@ -38,7 +38,7 @@ jobs:
       HUGO_VERSION: 0.128.0
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           submodules: recursive
 
@@ -54,7 +54,7 @@ jobs:
 
       - name: Setup Pages
         id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Install Node.js dependencies
         run: "[[ -f package-lock.json || -f npm-shrinkwrap.json ]] && npm ci || true"
@@ -68,9 +68,8 @@ jobs:
             --minify \
             --baseURL "${{ steps.pages.outputs.base_url }}/"
 
-  
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ./public
 
@@ -84,4 +83,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
