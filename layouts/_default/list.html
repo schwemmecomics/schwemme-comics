@@ -2,7 +2,7 @@
 {{ $isEN := eq .Lang "en" }}
 
 {{ $i18n := dict
-  "search_placeholder" (cond $isEN "Search title, number, text or tag:term..." "Suche nach Titel, Nummer, Text oder tag:begriff...")
+  "search_placeholder" (cond $isEN "Search title, number, date, text or tag:term..." "Suche nach Titel, Nummer, Datum, Text oder tag:begriff...")
   "search_aria" (cond $isEN "Search comics" "Comics durchsuchen")
   "no_results" (cond $isEN "No comic found." "Kein Comic gefunden.")
   "one_result" (cond $isEN "1 comic found" "1 Comic gefunden")
@@ -83,18 +83,27 @@
                 <div class="comic-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 30px;">
                   {{ range .Pages }}
                     {{ $tagsText := "" }}
-			{{ with .Params.tags }}
-			  {{ if reflect.IsSlice . }}
-			    {{ $tagsText = delimit . " " }}
-			  {{ else }}
-			    {{ $tagsText = . }}
-			  {{ end }}
-			{{ end }}
+                    {{ with .Params.tags }}
+                      {{ if reflect.IsSlice . }}
+                        {{ $tagsText = delimit . " " }}
+                      {{ else }}
+                        {{ $tagsText = . }}
+                      {{ end }}
+                    {{ end }}
                     {{ $summaryText := .Summary | plainify }}
+                    {{ $dateSearch := printf "%s %s %s %s %s %s"
+                      (.Date.Format "02.01.2006")
+                      (.Date.Format "2006-01-02")
+                      (.Date.Format "01/02/2006")
+                      (.Date.Format "01.2006")
+                      $monthName
+                      (.Date.Format "2006")
+                    }}
                     <div
                       class="archive-card"
                       data-title="{{ lower .Title }}"
                       data-number="{{ lower .File.ContentBaseName }}"
+                      data-date="{{ lower $dateSearch }}"
                       data-tags="{{ lower $tagsText }}"
                       data-summary="{{ lower $summaryText }}"
                       style="background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); transition: transform 0.2s;"
@@ -154,15 +163,21 @@
           cards.forEach(card => {
             const title = card.dataset.title || '';
             const number = card.dataset.number || '';
+            const date = card.dataset.date || '';
             const tags = card.dataset.tags || '';
             const summary = card.dataset.summary || '';
-            const fullText = `${title} ${number} ${tags} ${summary}`;
+            const fullText = `${title} ${number} ${date} ${tags} ${summary}`;
 
             const isMatch = terms.every(term => {
               if (term.startsWith('tag:')) {
                 const tagTerm = term.slice(4);
                 if (!tagTerm) return true;
                 return tags.split(/\s+/).filter(Boolean).some(t => t.includes(tagTerm));
+              }
+              if (term.startsWith('date:')) {
+                const dateTerm = term.slice(5);
+                if (!dateTerm) return true;
+                return date.includes(dateTerm);
               }
               return fullText.includes(term);
             });
