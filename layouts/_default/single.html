@@ -19,8 +19,8 @@
     {{ end }}
 
     <a href="#" id="random-btn">
-    <img src="{{ .Site.Params.icon_random | relURL }}" alt="Random">
-</a>
+      <img src="{{ .Site.Params.icon_random | relURL }}" alt="Random">
+    </a>
 
     {{ if .NextInSection }}
       <a href="{{ .NextInSection.Permalink }}"><img src="{{ .Site.Params.icon_next | relURL }}" alt="Next"></a>
@@ -34,15 +34,28 @@
   </nav>
 
   <section class="comic-header-info" style="margin-top: 30px; margin-bottom: 20px; border-top: 1px solid #eee; padding-top: 20px;">
-    {{/* Die Nummer aus dem Ordnernamen und der Titel aus dem Frontmatter */}}
-    <h2 style="font-size: 1.6em; margin-bottom: 10px;">
+    {{/* Die Nummer aus dem Ordnernamen, der Titel und das Datum */}}
+    <h2 style="font-size: 1.6em; margin-bottom: 8px;">
       #{{ .File.ContentBaseName }} – {{ .Title }}
     </h2>
-  
-    {{/* Hier bleiben deine Notizen erhalten, aber ohne die alte H3-Überschrift */}}
-    <p style="font-style: italic; color: #555; max-width: 800px; margin: 0 auto;">
-      {{ if eq .Site.Language.Lang "de" }}{{ .Params.note_de }}{{ else }}{{ .Params.note_en }}{{ end }}
+    <p style="color: #777; font-size: 0.95em; margin-top: 0; margin-bottom: 16px;">
+      {{ .Date.Format "02.01.2006" }}
     </p>
+
+    {{/* Optionale Frontmatter-Notizen */}}
+    {{ $note := cond (eq .Lang "de") .Params.note_de .Params.note_en }}
+    {{ if $note }}
+      <p style="font-style: italic; color: #555; max-width: 800px; margin: 0 auto 18px;">
+        {{ $note }}
+      </p>
+    {{ end }}
+
+    {{/* Beschreibender Text direkt aus der .md-Datei */}}
+    {{ if .Content }}
+      <div class="comic-description" style="max-width: 800px; margin: 0 auto; line-height: 1.65; text-align: left;">
+        {{ .Content }}
+      </div>
+    {{ end }}
   </section>
 </article>
 
