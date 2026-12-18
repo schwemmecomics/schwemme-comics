@@ -29,8 +29,8 @@
   }
 
   .archive-sidebar {
-    width: 220px;
-    flex: 0 0 220px;
+    width: 240px;
+    flex: 0 0 240px;
     border-right: 2px solid #222;
     padding-right: 16px;
     position: sticky;
@@ -39,8 +39,8 @@
   }
 
   .archive-layout.is-collapsed .archive-sidebar {
-    width: 44px;
-    flex-basis: 44px;
+    width: 56px;
+    flex-basis: 56px;
     padding-right: 8px;
   }
 
@@ -52,13 +52,24 @@
     background: none;
     border: none;
     cursor: pointer;
-    font-size: 1.25rem;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 1.4rem;
     line-height: 1;
-    padding: 4px 6px 12px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
     color: inherit;
     display: flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .archive-toggle:hover,
+  .archive-all-btn:hover,
+  .archive-year-btn:hover,
+  .archive-month-btn:hover {
+    background: #f5f5f5;
   }
 
   .archive-toggle .arrow {
@@ -74,27 +85,33 @@
   .archive-year-btn,
   .archive-month-btn,
   .archive-all-btn {
-    display: block;
+    display: flex;
+    align-items: center;
     width: 100%;
+    min-height: 44px;
     text-align: left;
     background: none;
     border: none;
     cursor: pointer;
-    padding: 4px 6px;
-    border-radius: 6px;
+    padding: 10px 12px;
+    border-radius: 8px;
     color: inherit;
+    font-size: 1rem;
   }
 
   .archive-year-btn {
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 1.08rem;
     margin-top: 10px;
   }
 
   .archive-month-list {
     list-style: none;
-    margin: 2px 0 8px 8px;
+    margin: 4px 0 10px 8px;
     padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
 
   .archive-month-list.is-collapsed {
@@ -102,8 +119,9 @@
   }
 
   .archive-month-btn {
-    font-size: 0.95rem;
+    font-size: 1rem;
     color: #444;
+    padding-left: 16px;
   }
 
   .archive-month-btn.is-active,
@@ -134,19 +152,22 @@
   .archive-search-box {
     display: flex;
     align-items: center;
+    gap: 8px;
     border: 1.5px solid #333;
-    border-radius: 8px;
-    padding: 4px 10px;
+    border-radius: 12px;
+    padding: 6px 14px;
+    min-height: 46px;
     background: #fff;
-    min-width: 210px;
-    max-width: 280px;
+    min-width: 240px;
+    max-width: 320px;
   }
 
   .archive-search-box input {
     border: none;
     outline: none;
     width: 100%;
-    font-size: 0.95rem;
+    font-size: 1rem;
+    line-height: 1.3;
     background: transparent;
   }
 
@@ -156,7 +177,7 @@
     align-items: center;
     gap: 12px;
     margin-bottom: 22px;
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     color: #666;
     min-height: 1.4em;
   }
@@ -170,7 +191,25 @@
   @media (max-width: 768px) {
     .archive-layout {
       flex-direction: column;
+      padding: 0 14px 36px;
+      gap: 18px;
     }
+
+    .archive-header-row {
+      align-items: stretch;
+    }
+
+    .archive-search-box {
+      min-width: 0;
+      max-width: none;
+      width: 100%;
+      min-height: 48px;
+    }
+
+    .archive-search-box input {
+      font-size: 16px;
+    }
+
     .archive-sidebar {
       width: 100%;
       flex-basis: auto;
@@ -178,11 +217,21 @@
       border-right: none;
       border-bottom: 2px solid #222;
       padding-right: 0;
-      padding-bottom: 10px;
+      padding-bottom: 12px;
     }
+
     .archive-layout.is-collapsed .archive-sidebar {
       width: 100%;
       flex-basis: auto;
+    }
+
+    .archive-year-btn {
+      font-size: 1.12rem;
+    }
+
+    .archive-month-btn {
+      font-size: 1.04rem;
+      padding-left: 18px;
     }
   }
 </style>
@@ -311,15 +360,15 @@
               (.Date.Format "2006")
             }}
             {{ $baseName := .File.ContentBaseName }}
-		{{ $numMatch := findRE "[0-9]+" $baseName }}
-		{{ $numVal := 0 }}
-		{{ if gt (len $numMatch) 0 }}
-		  {{ $rawNum := index $numMatch (sub (len $numMatch) 1) }}
-		  {{ $trimmedNum := replaceRE "^0+" "" $rawNum }}
-		  {{ if ne $trimmedNum "" }}
-		    {{ $numVal = int $trimmedNum }}
-		  {{ end }}
-		{{ end }}
+            {{ $numMatch := findRE "[0-9]+" $baseName }}
+            {{ $numVal := 0 }}
+            {{ if gt (len $numMatch) 0 }}
+              {{ $rawNum := index $numMatch (sub (len $numMatch) 1) }}
+              {{ $trimmedNum := replaceRE "^0+" "" $rawNum }}
+              {{ if ne $trimmedNum "" }}
+                {{ $numVal = int $trimmedNum }}
+              {{ end }}
+            {{ end }}
 
             <article
               class="archive-card"
