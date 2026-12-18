@@ -2,13 +2,16 @@
 {{ $isEN := eq .Lang "en" }}
 
 {{ $i18n := dict
-  "search_placeholder" (cond $isEN "Search title, number, date, text or tag:term..." "Suche nach Titel, Nummer, Datum, Text oder tag:begriff...")
+  "search_placeholder" (cond $isEN "Search..." "Suche...")
   "search_aria" (cond $isEN "Search comics" "Comics durchsuchen")
   "no_results" (cond $isEN "No comic found." "Kein Comic gefunden.")
   "one_result" (cond $isEN "1 comic found" "1 Comic gefunden")
   "many_results_en" "comics found"
   "many_results_de" "Comics gefunden"
   "no_image" (cond $isEN "No Image" "Kein Bild")
+  "all_comics" (cond $isEN "All comics" "Alle Comics")
+  "toggle_nav" (cond $isEN "Toggle archive navigation" "Archiv-Navigation ein-/ausklappen")
+  "showing_month" (cond $isEN "Showing:" "Zeige:")
 }}
 
 {{ $months := cond $isEN
@@ -16,13 +19,178 @@
   (slice "Januar" "Februar" "März" "April" "Mai" "Juni" "Juli" "August" "September" "Oktober" "November" "Dezember")
 }}
 
-<section class="list-container">
-  <h1 style="text-align: center;">{{ .Title }}</h1>
+<style>
+  .archive-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 28px;
+    padding: 0 20px 40px;
+    position: relative;
+  }
 
-  <div class="content-display">
-    {{ if or (eq .Section "characters") (eq .Section "creative") }}
-      
-      {{/* LOGIK: Wir suchen die Bilder-Quelle (immer die DE-Version) */}}
+  .archive-sidebar {
+    width: 220px;
+    flex: 0 0 220px;
+    border-right: 2px solid #222;
+    padding-right: 16px;
+    position: sticky;
+    top: 20px;
+    transition: width 0.2s ease, flex-basis 0.2s ease, padding 0.2s ease;
+  }
+
+  .archive-layout.is-collapsed .archive-sidebar {
+    width: 44px;
+    flex-basis: 44px;
+    padding-right: 8px;
+  }
+
+  .archive-layout.is-collapsed .archive-nav-content {
+    display: none;
+  }
+
+  .archive-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.25rem;
+    line-height: 1;
+    padding: 4px 6px 12px 0;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .archive-toggle .arrow {
+    display: inline-block;
+    transition: transform 0.2s ease;
+    transform: rotate(90deg);
+  }
+
+  .archive-layout.is-collapsed .archive-toggle .arrow {
+    transform: rotate(0deg);
+  }
+
+  .archive-year-btn,
+  .archive-month-btn,
+  .archive-all-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+    color: inherit;
+  }
+
+  .archive-year-btn {
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-top: 10px;
+  }
+
+  .archive-month-list {
+    list-style: none;
+    margin: 2px 0 8px 8px;
+    padding: 0;
+  }
+
+  .archive-month-list.is-collapsed {
+    display: none;
+  }
+
+  .archive-month-btn {
+    font-size: 0.95rem;
+    color: #444;
+  }
+
+  .archive-month-btn.is-active,
+  .archive-all-btn.is-active {
+    background: #efefef;
+    font-weight: 600;
+    color: #111;
+  }
+
+  .archive-main {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .archive-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .archive-header-row h1 {
+    margin: 0;
+  }
+
+  .archive-search-box {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid #333;
+    border-radius: 8px;
+    padding: 4px 10px;
+    background: #fff;
+    min-width: 210px;
+    max-width: 280px;
+  }
+
+  .archive-search-box input {
+    border: none;
+    outline: none;
+    width: 100%;
+    font-size: 0.95rem;
+    background: transparent;
+  }
+
+  .archive-meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+    font-size: 0.9rem;
+    color: #666;
+    min-height: 1.4em;
+  }
+
+  .comic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 28px;
+  }
+
+  @media (max-width: 768px) {
+    .archive-layout {
+      flex-direction: column;
+    }
+    .archive-sidebar {
+      width: 100%;
+      flex-basis: auto;
+      position: static;
+      border-right: none;
+      border-bottom: 2px solid #222;
+      padding-right: 0;
+      padding-bottom: 10px;
+    }
+    .archive-layout.is-collapsed .archive-sidebar {
+      width: 100%;
+      flex-basis: auto;
+    }
+  }
+</style>
+
+<section class="list-container">
+  {{ if or (eq .Section "characters") (eq .Section "creative") }}
+    <h1 style="text-align: center;">{{ .Title }}</h1>
+    <div class="content-display">
       {{ $dataSource := . }}
       {{ if .IsTranslated }}
         {{ range .AllTranslations }}
@@ -48,172 +216,271 @@
           {{ end }}
         </div>
       {{ end }}
+    </div>
 
-    {{ else }}
-      {{/* Archiv-Ansicht für Comics: Gruppiert nach Jahr & Monat + zweisprachige Suche */}}
-      {{ $published := where .Pages "Date.Unix" "le" now.Unix }}
-      {{ $sorted := sort $published "Date" "desc" }}
-      {{ $byYear := $sorted.GroupByDate "2006" "desc" }}
+  {{ else }}
+    {{ $published := where .Pages "Date.Unix" "le" now.Unix }}
+    {{ $sorted := sort $published "Date" "desc" }}
+    {{ $byYear := $sorted.GroupByDate "2006" "desc" }}
 
-      <div class="comic-archive-controls" style="max-width: 600px; margin: 0 auto 30px; padding: 0 20px; text-align: center;">
-        <input
-          type="search"
-          id="comic-search-input"
-          placeholder="{{ index $i18n "search_placeholder" }}"
-          aria-label="{{ index $i18n "search_aria" }}"
-          style="width: 100%; padding: 10px 14px; font-size: 1rem; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box;"
+    <div class="archive-layout" id="archive-layout">
+      <aside class="archive-sidebar" aria-label="{{ index $i18n "toggle_nav" }}">
+        <button
+          type="button"
+          class="archive-toggle"
+          id="archive-sidebar-toggle"
+          aria-expanded="true"
+          aria-label="{{ index $i18n "toggle_nav" }}"
         >
-        <div id="comic-search-status" style="margin-top: 8px; font-size: 0.9rem; color: #666; min-height: 1.2em;"></div>
-      </div>
+          <span class="arrow">▸</span>
+        </button>
 
-      <div id="comic-archive-root" style="padding: 0 20px;">
-        {{ range $byYear }}
-          <section class="archive-year" style="margin-bottom: 45px;">
-            <h2 style="border-bottom: 2px solid #eee; padding-bottom: 8px; margin-bottom: 20px;">{{ .Key }}</h2>
+        <div class="archive-nav-content">
+          <button type="button" class="archive-all-btn is-active" data-month-filter="">
+            {{ index $i18n "all_comics" }}
+          </button>
 
+          {{ range $byYear }}
+            {{ $yearKey := .Key }}
             {{ $byMonth := .Pages.GroupByDate "2006-01" "desc" }}
-            {{ range $byMonth }}
-              {{ $firstPage := index .Pages 0 }}
-              {{ $monthIdx := sub (int ($firstPage.Date.Format "1")) 1 }}
-              {{ $monthName := index $months $monthIdx }}
-
-              <div class="archive-month" style="margin-bottom: 28px;">
-                <h3 style="margin: 0 0 14px; font-size: 1.15rem; color: #444;">{{ $monthName }} {{ $firstPage.Date.Format "2006" }}</h3>
-
-                <div class="comic-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 30px;">
-                  {{ range .Pages }}
-                    {{ $tagsText := "" }}
-                    {{ with .Params.tags }}
-                      {{ if reflect.IsSlice . }}
-                        {{ $tagsText = delimit . " " }}
-                      {{ else }}
-                        {{ $tagsText = . }}
-                      {{ end }}
-                    {{ end }}
-                    {{ $summaryText := .Summary | plainify }}
-                    {{ $dateSearch := printf "%s %s %s %s %s %s"
-                      (.Date.Format "02.01.2006")
-                      (.Date.Format "2006-01-02")
-                      (.Date.Format "01/02/2006")
-                      (.Date.Format "01.2006")
-                      $monthName
-                      (.Date.Format "2006")
-                    }}
-                    <div
-                      class="archive-card"
-                      data-title="{{ lower .Title }}"
-                      data-number="{{ lower .File.ContentBaseName }}"
-                      data-date="{{ lower $dateSearch }}"
-                      data-tags="{{ lower $tagsText }}"
-                      data-summary="{{ lower $summaryText }}"
-                      style="background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); transition: transform 0.2s;"
+            <div class="archive-nav-year">
+              <button type="button" class="archive-year-btn" data-year-target="months-{{ $yearKey }}">
+                {{ $yearKey }}
+              </button>
+              <ul class="archive-month-list" id="months-{{ $yearKey }}">
+                {{ range $byMonth }}
+                  {{ $firstPage := index .Pages 0 }}
+                  {{ $monthIdx := sub (int ($firstPage.Date.Format "1")) 1 }}
+                  {{ $monthName := index $months $monthIdx }}
+                  {{ $ymKey := $firstPage.Date.Format "2006-01" }}
+                  <li>
+                    <button
+                      type="button"
+                      class="archive-month-btn"
+                      data-month-filter="{{ $ymKey }}"
+                      data-month-label="{{ $monthName }} {{ $yearKey }}"
                     >
-                      <a href="{{ .Permalink }}" style="text-decoration: none; color: inherit; display: block;">
-                        {{ $thumbRaw := .Resources.GetMatch "comic.*" }}
-                        {{ if not $thumbRaw }}
-                          {{ range .AllTranslations }}
-                            {{ if not $thumbRaw }}
-                              {{ $thumbRaw = .Resources.GetMatch "comic.*" }}
-                            {{ end }}
-                          {{ end }}
-                        {{ end }}
+                      {{ $monthName }}
+                    </button>
+                  </li>
+                {{ end }}
+              </ul>
+            </div>
+          {{ end }}
+        </div>
+      </aside>
 
-                        {{ if $thumbRaw }}
-                          {{ $thumb := $thumbRaw.Fill "400x300 Center" }}
-                          <img src="{{ $thumb.RelPermalink }}" style="width: 100%; height: auto; display: block;" alt="{{ .Title }}" loading="lazy">
-                        {{ else }}
-                          <div style="width: 100%; height: 180px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; color: #ccc;">{{ index $i18n "no_image" }}</div>
-                        {{ end }}
+      <div class="archive-main">
+        <div class="archive-header-row">
+          <h1>{{ .Title }}</h1>
 
-                        <div style="padding: 15px; text-align: center;">
-                          <strong style="display: block; margin-bottom: 5px;">{{ .Title }}</strong>
-                          <small style="color: #888;">#{{ .File.ContentBaseName }} · {{ .Date.Format "02.01.2006" }}</small>
-                        </div>
-                      </a>
-                    </div>
-                  {{ end }}
-                </div>
-              </div>
+          <label class="archive-search-box" aria-label="{{ index $i18n "search_aria" }}">
+            <input
+              type="search"
+              id="comic-search-input"
+              placeholder="{{ index $i18n "search_placeholder" }}"
+            >
+            <span aria-hidden="true">🔍</span>
+          </label>
+        </div>
+
+        <div class="archive-meta-bar">
+          <div id="archive-active-filter"></div>
+          <div id="comic-search-status"></div>
+        </div>
+
+        <div class="comic-grid" id="comic-archive-grid">
+          {{ range $sorted }}
+            {{ $tagsText := "" }}
+            {{ with .Params.tags }}
+              {{ if reflect.IsSlice . }}
+                {{ $tagsText = delimit . " " }}
+              {{ else }}
+                {{ $tagsText = . }}
+              {{ end }}
             {{ end }}
-          </section>
-        {{ end }}
+            {{ $summaryText := .Summary | plainify }}
+            {{ $monthIdx := sub (int (.Date.Format "1")) 1 }}
+            {{ $monthName := index $months $monthIdx }}
+            {{ $dateSearch := printf "%s %s %s %s %s %s"
+              (.Date.Format "02.01.2006")
+              (.Date.Format "2006-01-02")
+              (.Date.Format "01/02/2006")
+              (.Date.Format "01.2006")
+              $monthName
+              (.Date.Format "2006")
+            }}
+            {{ $baseName := .File.ContentBaseName }}
+            {{ $numMatch := findRE "[0-9]+" $baseName }}
+            {{ $numVal := cond (gt (len $numMatch) 0) (int (index $numMatch (sub (len $numMatch) 1))) 0 }}
+
+            <article
+              class="archive-card"
+              data-title="{{ lower .Title }}"
+              data-number="{{ lower $baseName }}"
+              data-num-val="{{ $numVal }}"
+              data-date-unix="{{ .Date.Unix }}"
+              data-year-month="{{ .Date.Format "2006-01" }}"
+              data-date="{{ lower $dateSearch }}"
+              data-tags="{{ lower $tagsText }}"
+              data-summary="{{ lower $summaryText }}"
+              style="background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05);"
+            >
+              <a href="{{ .Permalink }}" style="text-decoration: none; color: inherit; display: block;">
+                {{ $thumbRaw := .Resources.GetMatch "comic.*" }}
+                {{ if not $thumbRaw }}
+                  {{ range .AllTranslations }}
+                    {{ if not $thumbRaw }}
+                      {{ $thumbRaw = .Resources.GetMatch "comic.*" }}
+                    {{ end }}
+                  {{ end }}
+                {{ end }}
+
+                {{ if $thumbRaw }}
+                  {{ $thumb := $thumbRaw.Fill "400x300 Center" }}
+                  <img src="{{ $thumb.RelPermalink }}" style="width: 100%; height: auto; display: block;" alt="{{ .Title }}" loading="lazy">
+                {{ else }}
+                  <div style="width: 100%; height: 180px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; color: #ccc;">{{ index $i18n "no_image" }}</div>
+                {{ end }}
+
+                <div style="padding: 15px; text-align: center;">
+                  <strong style="display: block; margin-bottom: 5px;">{{ .Title }}</strong>
+                  <small style="color: #888;">#{{ $baseName }} · {{ .Date.Format "02.01.2006" }}</small>
+                </div>
+              </a>
+            </article>
+          {{ end }}
+        </div>
       </div>
+    </div>
 
-      <script>
-      (function() {
-        const input = document.getElementById('comic-search-input');
-        const status = document.getElementById('comic-search-status');
-        const cards = Array.from(document.querySelectorAll('#comic-archive-root .archive-card'));
-        const months = Array.from(document.querySelectorAll('#comic-archive-root .archive-month'));
-        const years = Array.from(document.querySelectorAll('#comic-archive-root .archive-year'));
+    <script>
+    (function() {
+      const layout = document.getElementById('archive-layout');
+      const toggleBtn = document.getElementById('archive-sidebar-toggle');
+      const grid = document.getElementById('comic-archive-grid');
+      const input = document.getElementById('comic-search-input');
+      const status = document.getElementById('comic-search-status');
+      const activeFilterEl = document.getElementById('archive-active-filter');
 
-        if (!input || !cards.length) return;
+      if (!grid) return;
 
-        const texts = {
-          noResults: {{ index $i18n "no_results" }},
-          oneResult: {{ index $i18n "one_result" }},
-          manySuffix: {{ cond $isEN (index $i18n "many_results_en") (index $i18n "many_results_de") }}
-        };
+      const cards = Array.from(grid.querySelectorAll('.archive-card'));
 
-        function applyFilter() {
-          const query = input.value.trim().toLowerCase();
-          const terms = query.split(/\s+/).filter(Boolean);
-          let matchesCount = 0;
+      // Sortierung: Datum absteigend, bei gleichem Datum Comic-Nummer absteigend (300 -> 001)
+      cards.sort((a, b) => {
+        const dateDiff = Number(b.dataset.dateUnix || 0) - Number(a.dataset.dateUnix || 0);
+        if (dateDiff !== 0) return dateDiff;
+        return Number(b.dataset.numVal || 0) - Number(a.dataset.numVal || 0);
+      });
+      cards.forEach(card => grid.appendChild(card));
 
-          cards.forEach(card => {
-            const title = card.dataset.title || '';
-            const number = card.dataset.number || '';
-            const date = card.dataset.date || '';
-            const tags = card.dataset.tags || '';
-            const summary = card.dataset.summary || '';
-            const fullText = `${title} ${number} ${date} ${tags} ${summary}`;
+      let selectedMonth = '';
+      let selectedMonthLabel = '';
 
-            const isMatch = terms.every(term => {
-              if (term.startsWith('tag:')) {
-                const tagTerm = term.slice(4);
-                if (!tagTerm) return true;
-                return tags.split(/\s+/).filter(Boolean).some(t => t.includes(tagTerm));
-              }
-              if (term.startsWith('date:')) {
-                const dateTerm = term.slice(5);
-                if (!dateTerm) return true;
-                return date.includes(dateTerm);
-              }
-              return fullText.includes(term);
-            });
+      const texts = {
+        noResults: {{ index $i18n "no_results" }},
+        oneResult: {{ index $i18n "one_result" }},
+        manySuffix: {{ cond $isEN (index $i18n "many_results_en") (index $i18n "many_results_de") }},
+        showingMonth: {{ index $i18n "showing_month" }}
+      };
 
-            card.style.display = isMatch ? '' : 'none';
-            if (isMatch) matchesCount++;
-          });
+      if (toggleBtn && layout) {
+        toggleBtn.addEventListener('click', () => {
+          const collapsed = layout.classList.toggle('is-collapsed');
+          toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+        });
+      }
 
-          months.forEach(month => {
-            const visibleCards = Array.from(month.querySelectorAll('.archive-card'))
-              .filter(c => c.style.display !== 'none').length;
-            month.style.display = visibleCards > 0 ? '' : 'none';
-          });
+      document.querySelectorAll('.archive-year-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.yearTarget;
+          const list = document.getElementById(targetId);
+          if (list) list.classList.toggle('is-collapsed');
+        });
+      });
 
-          years.forEach(year => {
-            const visibleMonths = Array.from(year.querySelectorAll('.archive-month'))
-              .filter(m => m.style.display !== 'none').length;
-            year.style.display = visibleMonths > 0 ? '' : 'none';
-          });
+      const monthButtons = Array.from(document.querySelectorAll('.archive-month-btn'));
+      const allButton = document.querySelector('.archive-all-btn');
 
-          if (!query) {
-            status.textContent = '';
-          } else if (matchesCount === 0) {
-            status.textContent = texts.noResults;
-          } else if (matchesCount === 1) {
-            status.textContent = texts.oneResult;
+      function setActiveButtons() {
+        monthButtons.forEach(b => b.classList.toggle('is-active', b.dataset.monthFilter === selectedMonth));
+        if (allButton) allButton.classList.toggle('is-active', selectedMonth === '');
+        activeFilterEl.textContent = selectedMonth ? `${texts.showingMonth} ${selectedMonthLabel}` : '';
+      }
+
+      monthButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (selectedMonth === btn.dataset.monthFilter) {
+            selectedMonth = '';
+            selectedMonthLabel = '';
           } else {
-            status.textContent = `${matchesCount} ${texts.manySuffix}`;
+            selectedMonth = btn.dataset.monthFilter || '';
+            selectedMonthLabel = btn.dataset.monthLabel || '';
           }
+          setActiveButtons();
+          applyFilter();
+        });
+      });
+
+      if (allButton) {
+        allButton.addEventListener('click', () => {
+          selectedMonth = '';
+          selectedMonthLabel = '';
+          setActiveButtons();
+          applyFilter();
+        });
+      }
+
+      function applyFilter() {
+        const query = (input ? input.value : '').trim().toLowerCase();
+        const terms = query.split(/\s+/).filter(Boolean);
+        let matchesCount = 0;
+
+        cards.forEach(card => {
+          const ym = card.dataset.yearMonth || '';
+          const monthOk = !selectedMonth || ym === selectedMonth;
+
+          const title = card.dataset.title || '';
+          const number = card.dataset.number || '';
+          const date = card.dataset.date || '';
+          const tags = card.dataset.tags || '';
+          const summary = card.dataset.summary || '';
+          const fullText = `${title} ${number} ${date} ${tags} ${summary}`;
+
+          const searchOk = terms.every(term => {
+            if (term.startsWith('tag:')) {
+              const tagTerm = term.slice(4);
+              if (!tagTerm) return true;
+              return tags.split(/\s+/).filter(Boolean).some(t => t.includes(tagTerm));
+            }
+            if (term.startsWith('date:')) {
+              const dateTerm = term.slice(5);
+              if (!dateTerm) return true;
+              return date.includes(dateTerm);
+            }
+            return fullText.includes(term);
+          });
+
+          const visible = monthOk && searchOk;
+          card.style.display = visible ? '' : 'none';
+          if (visible) matchesCount++;
+        });
+
+        if (!query && !selectedMonth) {
+          status.textContent = '';
+        } else if (matchesCount === 0) {
+          status.textContent = texts.noResults;
+        } else if (matchesCount === 1) {
+          status.textContent = texts.oneResult;
+        } else {
+          status.textContent = `${matchesCount} ${texts.manySuffix}`;
         }
+      }
 
-        input.addEventListener('input', applyFilter);
-      })();
-      </script>
-    {{ end }}
-
-  </div>
+      if (input) input.addEventListener('input', applyFilter);
+    })();
+    </script>
+  {{ end }}
 </section>
 {{ end }}
