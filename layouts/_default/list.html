@@ -311,8 +311,15 @@
               (.Date.Format "2006")
             }}
             {{ $baseName := .File.ContentBaseName }}
-            {{ $numMatch := findRE "[0-9]+" $baseName }}
-            {{ $numVal := cond (gt (len $numMatch) 0) (int (index $numMatch (sub (len $numMatch) 1))) 0 }}
+		{{ $numMatch := findRE "[0-9]+" $baseName }}
+		{{ $numVal := 0 }}
+		{{ if gt (len $numMatch) 0 }}
+		  {{ $rawNum := index $numMatch (sub (len $numMatch) 1) }}
+		  {{ $trimmedNum := replaceRE "^0+" "" $rawNum }}
+		  {{ if ne $trimmedNum "" }}
+		    {{ $numVal = int $trimmedNum }}
+		  {{ end }}
+		{{ end }}
 
             <article
               class="archive-card"
