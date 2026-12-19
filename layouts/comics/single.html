@@ -17,71 +17,76 @@
     {{/* Navigation unten */}}
     {{ partial "comic-nav.html" . }}
 
-<div class="comic-content" style="max-width: 800px; margin: 15px auto; padding: 0 15px; text-align: center;">
-    
-    {{/* Nummer, Titel & Datum */}}
-    <div class="comic-title-area" style="margin-bottom: 15px; border-top: 1px solid #eee; padding-top: 15px;">
-        <h2 style="font-size: 1.2em; margin: 0; color: #444; font-weight: bold;">
-            #{{ .File.ContentBaseName }} – {{ .Title }}
-        </h2>
-        <p style="margin: 6px 0 0; font-size: 0.85em; color: #777;">
-            <time datetime="{{ .Date.Format "2006-01-02" }}">
-                {{ .Date.Format "02.01.2006" }}
-            </time>
-        </p>
+    <div class="comic-content" style="max-width: 800px; margin: 15px auto; padding: 0 15px; text-align: center;">
+        
+        {{/* Nummer, Titel & Datum */}}
+        <div class="comic-title-area" style="margin-bottom: 15px; border-top: 1px solid #eee; padding-top: 15px;">
+            <h2 style="font-size: 1.2em; margin: 0; color: #444; font-weight: bold;">
+                #{{ .File.ContentBaseName }} – {{ .Title }}
+            </h2>
+            <p style="margin: 6px 0 0; font-size: 0.85em; color: #777;">
+                <time datetime="{{ .Date.Format "2006-01-02" }}">
+                    {{ .Date.Format "02.01.2006" }}
+                </time>
+            </p>
+        </div>
+
+        {{/* Hier wird automatisch der Text aus der index.md (oder index.en.md) geladen */}}
+        {{ if .Content }}
+            <div class="author-notes" style="font-style: italic; color: #666; line-height: 1.6; font-size: 0.95em; text-align: left; margin-top: 15px;">
+                {{ .Content }}
+            </div>
+        {{ end }}
+        
     </div>
-    
-</div>
     
     {{/* Navigation unter Notizen */}}
     {{ partial "comic-nav.html" . }}
     
     {{/* Share Section*/}}
-<div class="share-container" style="margin: 20px 0; text-align: center;">
-    {{/* Der Button mit deinem einen Icon */}}
-    <button id="shareBtn" style="background: none; border: none; cursor: pointer; padding: 10px;">
-        <img src="{{ "images/share-icon.png" | relURL }}" alt="Teilen" style="width: 40px; height: auto;">
-        <p style="margin: 0; font-size: 0.8em; color: #666;">Comic teilen</p>
-    </button>
-</div>
-
-<script>
-document.getElementById('shareBtn').addEventListener('click', async () => {
-    const shareData = {
-        title: '{{ .Title }}',
-        text: '{{ i18n "share_text" }}',
-        url: '{{ .Permalink }}'
-    };
-
-    try {
-        // Prüft, ob der Browser das systemeigene Teilen unterstützt
-        if (navigator.share) {
-            await navigator.share(shareData);
-        } else {
-            // Fallback: Falls nicht (z.B. am PC), wird der Link einfach kopiert
-            await navigator.clipboard.writeText('{{ .Permalink }}');
-            alert('Link wurde kopiert!');
-        }
-    } catch (err) {
-        console.log('Teilen abgebrochen oder Fehler:', err);
-    }
-});
-</script>
-    
-{{/* Comments */}}
-<div class="comments-wrapper" style="margin-top: 60px; padding: 20px; border-top: 2px solid #eee; text-align: left;">
-    <h3 style="text-align: center;">Kommentare</h3>
-    
-    <div class="talkyard-comments" data-discussion-id="{{ .File.ContentBaseName }}" style="width: 100%;">
-      <script>
-        talkyardServerUrl = '{{ .Site.Params.talkyardServerUrl }}';
-      </script>
-      <script async defer src="{{ .Site.Params.talkyardScriptUrl }}"></script>
-      <noscript>Bitte aktiviere JavaScript, um die Kommentare zu sehen.</noscript>
+    <div class="share-container" style="margin: 20px 0; text-align: center;">
+        {{/* Der Button mit deinem einen Icon */}}
+        <button id="shareBtn" style="background: none; border: none; cursor: pointer; padding: 10px;">
+            <img src="{{ "images/share-icon.png" | relURL }}" alt="Teilen" style="width: 40px; height: auto;">
+            <p style="margin: 0; font-size: 0.8em; color: #666;">Comic teilen</p>
+        </button>
     </div>
-</div>
 
+    <script>
+    document.getElementById('shareBtn').addEventListener('click', async () => {
+        const shareData = {
+            title: '{{ .Title }}',
+            text: '{{ i18n "share_text" }}',
+            url: '{{ .Permalink }}'
+        };
 
+        try {
+            // Prüft, ob der Browser das systemeigene Teilen unterstützt
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                // Fallback: Falls nicht (z.B. am PC), wird der Link einfach kopiert
+                await navigator.clipboard.writeText('{{ .Permalink }}');
+                alert('Link wurde kopiert!');
+            }
+        } catch (err) {
+            console.log('Teilen abgebrochen oder Fehler:', err);
+        }
+    });
+    </script>
+    
+    {{/* Comments */}}
+    <div class="comments-wrapper" style="margin-top: 60px; padding: 20px; border-top: 2px solid #eee; text-align: left;">
+        <h3 style="text-align: center;">Kommentare</h3>
+        
+        <div class="talkyard-comments" data-discussion-id="{{ .File.ContentBaseName }}" style="width: 100%;">
+          <script>
+            talkyardServerUrl = '{{ .Site.Params.talkyardServerUrl }}';
+          </script>
+          <script async defer src="{{ .Site.Params.talkyardScriptUrl }}"></script>
+          <noscript>Bitte aktiviere JavaScript, um die Kommentare zu sehen.</noscript>
+        </div>
+    </div>
     
 </article>
 {{ end }}
